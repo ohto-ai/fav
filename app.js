@@ -5,9 +5,10 @@
 // ============================================================
 
 const API_URL = '/api/favorites';
-const PASSWORD_KEY = 'favPassword';
+const PASSWORD_KEY = 'favPassword'; // legacy key, cleared on load
 const SSO_SENTINEL = '__ohtoai_sso__';
 const VIEW_KEY = 'favView';
+let ssoActive = false;
 
 const state = {
     items: [],
@@ -19,18 +20,20 @@ const state = {
     editingId: null, // 非空时模态框处于编辑模式
 };
 
-// 管理密码存 localStorage（避免每次输入）；旧版本存过 sessionStorage，读取时兼容
+// 管理身份只来自 ohtoai SSO 的 HttpOnly Cookie。
 function getPassword() {
-    return localStorage.getItem(PASSWORD_KEY) || sessionStorage.getItem(PASSWORD_KEY) || '';
+    return ssoActive ? SSO_SENTINEL : '';
 }
 
-function savePassword(password) {
-    localStorage.setItem(PASSWORD_KEY, password);
-    sessionStorage.removeItem(PASSWORD_KEY); // 清掉旧版本残留
+function savePassword() {
+    ssoActive = true;
+    localStorage.removeItem(PASSWORD_KEY);
+    sessionStorage.removeItem(PASSWORD_KEY);
     updateUnlockIcon();
 }
 
 function clearPassword() {
+    ssoActive = false;
     localStorage.removeItem(PASSWORD_KEY);
     sessionStorage.removeItem(PASSWORD_KEY);
     updateUnlockIcon();
@@ -43,18 +46,19 @@ async function checkSsoSession() {
         const response = await fetch('/api/auth', { cache: 'no-store' });
         const body = await response.json().catch(() => null);
         if (response.ok && body && body.success && body.data && body.data.sso) {
-            // 已有密码就保留密码作为 Cookie 会话过期后的回退；没有密码才用哨兵值。
-            if (!getPassword()) {
-                localStorage.setItem(PASSWORD_KEY, SSO_SENTINEL);
-                sessionStorage.removeItem(PASSWORD_KEY);
-            }
+            ssoActive = true;
+            localStorage.removeItem(PASSWORD_KEY);
+            sessionStorage.removeItem(PASSWORD_KEY);
             updateUnlockIcon();
             return true;
         }
     } catch {
         // 网络失败时保持离线密码流程
     }
-    if (getPassword() === SSO_SENTINEL) clearPassword();
+    ssoActive = false;
+    localStorage.removeItem(PASSWORD_KEY);
+    sessionStorage.removeItem(PASSWORD_KEY);
+    updateUnlockIcon();
     return false;
 }
 
@@ -77,12 +81,14 @@ function setUnlockStatus(kind, message) {
 
 function openUnlockDialog(purpose) {
     $('unlockTitle').textContent = purpose || '解锁管理';
-    $('unlockPassword').value = '';
     setUnlockStatus('');
     const backdrop = $('unlockBackdrop');
     backdrop.hidden = false;
     requestAnimationFrame(() => document.body.classList.add('unlock-open'));
-    setTimeout(() => $('unlockPassword').focus(), 200);
+    setTimeout(() => {
+        const link = backdrop.querySelector('a[href*="/api/sso/login"]');
+        if (link) link.focus();
+    }, 200);
 }
 
 function finishUnlock(value) {
@@ -105,52 +111,12 @@ function requestPassword(purpose) {
     });
 }
 
-/** 取已存密码；没有就先解锁。返回 Promise<密码|null> */
+/** 已通过 SSO 解锁时返回哨兵值，否则打开 SSO 登录对话框。 */
 function ensurePassword(purpose) {
-    const stored = getPassword();
-    if (stored) return Promise.resolve(stored);
+    if (ssoActive) return Promise.resolve(SSO_SENTINEL);
     return requestPassword(purpose);
 }
 
-async function submitUnlock() {
-    const password = $('unlockPassword').value;
-    if (!password) {
-        setUnlockStatus('error', '请输入管理密码');
-        return;
-    }
-    const btn = $('unlockConfirmBtn');
-    btn.disabled = true;
-    setUnlockStatus('info', '验证中…');
-    try {
-        const response = await fetch('/api/auth', { headers: { 'x-fav-key': password } });
-        const body = await response.json().catch(() => null);
-        if (response.status === 200 && body && body.success) {
-            savePassword(password);
-            updateUnlockIcon();
-            setUnlockStatus('success', '✅ 已解锁，本机浏览器将记住密码');
-            setTimeout(() => finishUnlock(password), 400);
-            // 解锁是在表单里触发的话，续跑解锁前挂起的动作（自动填充或手动刷新）
-            const followUp = afterUnlockAction || 'auto';
-            afterUnlockAction = null;
-            if (!document.getElementById('modalBackdrop').hidden) {
-                if (followUp === 'manual') {
-                    refreshFromSiteInfo();
-                } else {
-                    autofillFromUrl();
-                }
-            }
-        } else if (response.status === 403) {
-            btn.disabled = false;
-            setUnlockStatus('error', '管理密码错误，请检查后重试');
-        } else {
-            btn.disabled = false;
-            setUnlockStatus('error', (body && body.error) || `验证失败（${response.status}）`);
-        }
-    } catch {
-        btn.disabled = false;
-        setUnlockStatus('error', '网络错误，请稍后再试');
-    }
-}
 
 function cancelUnlock() {
     afterUnlockAction = null;
@@ -1014,15 +980,8 @@ function bindEvents() {
 
     // 管理解锁对话框（同样不响应点外部，防止误触）
     $('unlockBtn').addEventListener('click', () => requestPassword('解锁管理'));
-    $('unlockConfirmBtn').addEventListener('click', submitUnlock);
     $('unlockCancelBtn').addEventListener('click', cancelUnlock);
     $('unlockCloseBtn').addEventListener('click', cancelUnlock);
-    $('unlockPassword').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            submitUnlock();
-        }
-    });
 
     // 视图切换
     document.querySelectorAll('.view-btn').forEach((btn) => {
@@ -1159,6 +1118,10 @@ function clearFilters() {
 // ---------- 启动 ----------
 
 function init() {
+    // 旧版本把管理密码存在浏览器里；SSO-only 后统一清掉。
+    localStorage.removeItem(PASSWORD_KEY);
+    sessionStorage.removeItem(PASSWORD_KEY);
+
     // 主题
     const savedTheme = localStorage.getItem('theme') || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);

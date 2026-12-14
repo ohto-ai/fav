@@ -52,17 +52,9 @@ function timingSafeEqual(a, b) {
 
 /** 写接口鉴权。返回 Response 表示鉴权失败，返回 null 表示通过 */
 async function requireWriteAuth(request, env) {
-  // SSO 会话优先：浏览器同源请求会自动带上 HttpOnly Cookie。
+  // 只接受 ohtoai SSO 管理会话；旧的管理密码入口已移除。
   if (await readSsoAdminCookie(request, env)) return null;
-
-  if (!env.FAV_PASSWORD) {
-    return fail(503, '服务端尚未配置管理密码或 ohtoai SSO，写接口已停用（fail closed）');
-  }
-  const key = request.headers.get('x-fav-key') || '';
-  if (!key || !timingSafeEqual(key, env.FAV_PASSWORD)) {
-    return fail(403, '管理密码错误或缺失');
-  }
-  return null;
+  return fail(403, '请使用 ohtoai SSO 登录');
 }
 
 /** 解析请求体 JSON，坏 JSON / 非对象返回 null */

@@ -161,18 +161,12 @@
                     <a class="btn btn-primary" href="/api/sso/login?return_to=%2F" style="display: block; text-align: center; text-decoration: none">使用 ohtoai SSO 登录</a>
                     <p class="form-hint">登录一次 ohtoai SSO，之后由本站的 HttpOnly 管理会话记住你。</p>
                 </div>
-                <p class="form-hint" style="text-align: center; margin: 0 0 14px">或使用管理密码</p>
-                <div class="form-group">
-                    <label for="unlockPassword">管理密码</label>
-                    <input type="password" id="unlockPassword" autocomplete="current-password" placeholder="与 Cloudflare Secret 中的 FAV_PASSWORD 相同">
-                    <p class="form-hint">验证通过后保存在本机浏览器（localStorage），之后编辑、删除、自动填充都不再询问。</p>
-                </div>
+                <p class="form-hint" style="margin: 12px 0">管理密码入口已移除，只能使用 ohtoai SSO。</p>
                 <div class="form-status" id="unlockStatus"></div>
                 <footer class="modal-foot">
                     <div></div>
                     <div class="modal-foot-right">
                         <button type="button" class="btn btn-secondary" id="unlockCancelBtn">取消</button>
-                        <button type="button" class="btn btn-primary" id="unlockConfirmBtn">解锁</button>
                     </div>
                 </footer>
             </div>

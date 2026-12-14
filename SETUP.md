@@ -1,3 +1,5 @@
+> **管理端现在只支持 ohtoai SSO，管理密码入口已移除。** 第 5 步及涉及 FAV_PASSWORD 的旧说明仅作历史参考。
+
 # 从零部署到 Cloudflare（首次迁移指南）
 
 本仓库原来是 GitHub Pages + GitHub Issue 自动化，现在改为 **Cloudflare Pages + Functions + D1**。本文写的是第一次搭建的完整流程，照着做大约需要 15 分钟。

@@ -6,16 +6,11 @@
  * 前端「解锁管理」对话框用它验证密码，验证通过才把密码写进 localStorage。
  */
 
-import { ok, requireWriteAuth } from '../_lib.js';
+import { fail, ok } from '../_lib.js';
 import { readSsoAdminCookie } from '../_sso_session.js';
 
 export async function onRequestGet(context) {
   const sso = await readSsoAdminCookie(context.request, context.env);
-  if (sso) {
-    return ok({ unlocked: true, sso: true, email: sso.email });
-  }
-
-  const authFailure = await requireWriteAuth(context.request, context.env);
-  if (authFailure) return authFailure;
-  return ok({ unlocked: true, sso: false });
+  if (!sso) return fail(401, '请使用 ohtoai SSO 登录');
+  return ok({ unlocked: true, sso: true, email: sso.email });
 }

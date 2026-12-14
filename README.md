@@ -1,3 +1,5 @@
+> **管理端认证已更新：现在只支持 ohtoai SSO，管理密码入口已移除。** 本文中涉及 ADMIN_PASSWORD / 管理密码的旧段落仅作历史说明。
+
 # 收藏集网站
 
 一个简洁美观的收藏展示网站，运行在 **Cloudflare Pages** 上：前端是纯 HTML + 原生 JS，后端是 Pages Functions，数据存在 Cloudflare D1。表单直接提交、即时生效，不再经过 GitHub Issue 转一圈。
@@ -102,7 +104,7 @@ npm run dev                     # http://localhost:8788
 
 ## ohtoai SSO 管理登录
 
-管理解锁现在支持 ohtoai SSO，同时保留原来的 `FAV_PASSWORD`：
+管理解锁只支持 ohtoai SSO（`FAV_PASSWORD` 入口已移除）：
 
 - 生产客户端：`fav`
 - 生产回调：`https://fav.ohtoai.top/api/sso/callback`
@@ -115,7 +117,7 @@ npx wrangler pages secret put SSO_INTERNAL_SECRET --project-name fav
 npx wrangler pages secret put SSO_STATE_SECRET --project-name fav
 ```
 
-SSO 成功后签发 7 天有效的 HttpOnly `fav_admin` Cookie；管理页面加载时会自动识别。解锁框里同时保留密码入口。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8792` 回调；新克隆按 `.dev.vars.example` 填写：
+SSO 成功后签发 7 天有效的 HttpOnly `fav_admin` Cookie；管理页面加载时会自动识别。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8792` 回调；新克隆按 `.dev.vars.example` 填写：
 
 ```bash
 npm run dev
