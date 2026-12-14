@@ -3,3 +3,13 @@
 # 线上的对应物是 Cloudflare Pages 的 Secret（FAV_PASSWORD），见 SETUP.md 第 5 步。
 # 没设 FAV_PASSWORD 时写入接口一律 503（fail closed），这是有意的。
 FAV_PASSWORD="dev"
+
+# --- ohtoai SSO 本地测试 ---
+# 客户端已在 sso.ohtoai.top 注册；把真实值填进来（不要提交本文件）。
+SSO_ISSUER=https://sso.ohtoai.top
+SSO_CLIENT_ID=fav
+SSO_CLIENT_SECRET=
+SSO_REDIRECT_URI=http://127.0.0.1:8792/api/sso/callback
+SSO_INTERNAL_SECRET=
+SSO_STATE_SECRET=
+SSO_ALLOW_PUBLIC_FALLBACK=true

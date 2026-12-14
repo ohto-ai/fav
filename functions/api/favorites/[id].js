@@ -21,7 +21,7 @@ export async function onRequestPut(context) {
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) return fail(400, '无效的收藏 ID');
 
-  const authFailure = requireWriteAuth(request, env);
+  const authFailure = await requireWriteAuth(request, env);
   if (authFailure) return authFailure;
 
   const body = await readJsonBody(request);
@@ -59,7 +59,7 @@ export async function onRequestDelete(context) {
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) return fail(400, '无效的收藏 ID');
 
-  const authFailure = requireWriteAuth(context.request, env);
+  const authFailure = await requireWriteAuth(context.request, env);
   if (authFailure) return authFailure;
 
   try {

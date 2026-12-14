@@ -23,7 +23,7 @@ const REQUEST_HEADERS = {
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  const authFailure = requireWriteAuth(request, env);
+  const authFailure = await requireWriteAuth(request, env);
   if (authFailure) return authFailure;
 
   const requestUrl = new URL(request.url);

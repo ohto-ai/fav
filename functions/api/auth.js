@@ -7,9 +7,15 @@
  */
 
 import { ok, requireWriteAuth } from '../_lib.js';
+import { readSsoAdminCookie } from '../_sso_session.js';
 
 export async function onRequestGet(context) {
-  const authFailure = requireWriteAuth(context.request, context.env);
+  const sso = await readSsoAdminCookie(context.request, context.env);
+  if (sso) {
+    return ok({ unlocked: true, sso: true, email: sso.email });
+  }
+
+  const authFailure = await requireWriteAuth(context.request, context.env);
   if (authFailure) return authFailure;
-  return ok({ unlocked: true });
+  return ok({ unlocked: true, sso: false });
 }

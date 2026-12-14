@@ -6,6 +6,7 @@
 
 const API_URL = '/api/favorites';
 const PASSWORD_KEY = 'favPassword';
+const SSO_SENTINEL = '__ohtoai_sso__';
 const VIEW_KEY = 'favView';
 
 const state = {
@@ -33,6 +34,28 @@ function clearPassword() {
     localStorage.removeItem(PASSWORD_KEY);
     sessionStorage.removeItem(PASSWORD_KEY);
     updateUnlockIcon();
+}
+
+// 登录过 ohtoai SSO 时，服务端会给浏览器一个 HttpOnly 管理 Cookie。
+// 用一个哨兵值让现有「已解锁」流程继续工作；真实鉴权始终由服务端 Cookie 完成。
+async function checkSsoSession() {
+    try {
+        const response = await fetch('/api/auth', { cache: 'no-store' });
+        const body = await response.json().catch(() => null);
+        if (response.ok && body && body.success && body.data && body.data.sso) {
+            // 已有密码就保留密码作为 Cookie 会话过期后的回退；没有密码才用哨兵值。
+            if (!getPassword()) {
+                localStorage.setItem(PASSWORD_KEY, SSO_SENTINEL);
+                sessionStorage.removeItem(PASSWORD_KEY);
+            }
+            updateUnlockIcon();
+            return true;
+        }
+    } catch {
+        // 网络失败时保持离线密码流程
+    }
+    if (getPassword() === SSO_SENTINEL) clearPassword();
+    return false;
 }
 
 // ---------- 管理解锁 ----------
@@ -1146,6 +1169,17 @@ function init() {
 
     bindEvents();
     loadFavorites();
+
+    void (async () => {
+        const ssoOk = await checkSsoSession();
+        const ssoError = new URLSearchParams(location.search).get('sso_error');
+        if (ssoError) {
+            openUnlockDialog('SSO 登录失败');
+            setUnlockStatus('error', `SSO 登录失败：${ssoError}`);
+        } else if (ssoOk) {
+            toast('已通过 ohtoai SSO 解锁');
+        }
+    })();
 }
 
 if (document.readyState === 'loading') {

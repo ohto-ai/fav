@@ -35,7 +35,7 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  const authFailure = requireWriteAuth(request, env);
+  const authFailure = await requireWriteAuth(request, env);
   if (authFailure) return authFailure;
 
   const body = await readJsonBody(request);

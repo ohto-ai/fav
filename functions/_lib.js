@@ -10,6 +10,8 @@
  * 所有 SQL 都是参数化查询（prepare + bind），用户输入永不进 SQL 文本。
  */
 
+import { readSsoAdminCookie } from './_sso_session.js';
+
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8' };
 
 const DEFAULT_ICON = '🎯';
@@ -49,9 +51,12 @@ function timingSafeEqual(a, b) {
 }
 
 /** 写接口鉴权。返回 Response 表示鉴权失败，返回 null 表示通过 */
-function requireWriteAuth(request, env) {
+async function requireWriteAuth(request, env) {
+  // SSO 会话优先：浏览器同源请求会自动带上 HttpOnly Cookie。
+  if (await readSsoAdminCookie(request, env)) return null;
+
   if (!env.FAV_PASSWORD) {
-    return fail(503, '服务端未设置 FAV_PASSWORD，写接口已停用（fail closed）');
+    return fail(503, '服务端尚未配置管理密码或 ohtoai SSO，写接口已停用（fail closed）');
   }
   const key = request.headers.get('x-fav-key') || '';
   if (!key || !timingSafeEqual(key, env.FAV_PASSWORD)) {

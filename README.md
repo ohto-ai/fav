@@ -99,6 +99,31 @@ npm run dev                     # http://localhost:8788
 - `FAV_PASSWORD`：Cloudflare Secret，写入接口的密码
 - `migrations/0001_init.sql`：建表 SQL，也可在 D1 控制台直接粘贴执行
 
+
+## ohtoai SSO 管理登录
+
+管理解锁现在支持 ohtoai SSO，同时保留原来的 `FAV_PASSWORD`：
+
+- 生产客户端：`fav`
+- 生产回调：`https://fav.ohtoai.top/api/sso/callback`
+- `wrangler.toml` 已配置 `SSO_AUTH` Service Binding 和三个 `SSO_*` 变量。
+- Pages 项目部署前设置：
+
+```bash
+npx wrangler pages secret put SSO_CLIENT_SECRET --project-name fav
+npx wrangler pages secret put SSO_INTERNAL_SECRET --project-name fav
+npx wrangler pages secret put SSO_STATE_SECRET --project-name fav
+```
+
+SSO 成功后签发 7 天有效的 HttpOnly `fav_admin` Cookie；管理页面加载时会自动识别。解锁框里同时保留密码入口。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8792` 回调；新克隆按 `.dev.vars.example` 填写：
+
+```bash
+npm run dev
+# 打开 http://127.0.0.1:8792
+```
+
+退出 SSO 可调用 `POST /api/sso/logout` 或清除浏览器 Cookie；全局 SSO 退出在认证中心 `/account`。
+
 ## 📁 项目结构
 
 ```

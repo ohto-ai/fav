@@ -10,6 +10,20 @@ compatibility_date = "2026-09-01"
 # 纯静态 + functions/ 目录，没有构建步骤，仓库根目录就是产物目录
 pages_build_output_dir = "."
 
+[vars]
+SSO_ISSUER = "https://sso.ohtoai.top"
+SSO_CLIENT_ID = "fav"
+SSO_REDIRECT_URI = "https://fav.ohtoai.top/api/sso/callback"
+
+# 生产环境需要设置：
+#   wrangler pages secret put SSO_CLIENT_SECRET --project-name fav
+#   wrangler pages secret put SSO_INTERNAL_SECRET --project-name fav
+#   wrangler pages secret put SSO_STATE_SECRET --project-name fav
+
+[[services]]
+binding = "SSO_AUTH"
+service = "sso-auth"
+
 # ---------- 绑定 ----------
 
 [[d1_databases]]
