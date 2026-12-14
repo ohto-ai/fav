@@ -117,7 +117,7 @@ npx wrangler pages secret put SSO_INTERNAL_SECRET --project-name fav
 npx wrangler pages secret put SSO_STATE_SECRET --project-name fav
 ```
 
-SSO 成功后签发 7 天有效的 HttpOnly `fav_admin` Cookie；管理页面加载时会自动识别。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8792` 回调；新克隆按 `.dev.vars.example` 填写：
+SSO 成功后签发 HttpOnly `fav_admin` Cookie，到期时间与 SSO 会话一致；管理页面加载时会自动识别。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8792` 回调；新克隆按 `.dev.vars.example` 填写：
 
 ```bash
 npm run dev

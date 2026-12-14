@@ -20,6 +20,7 @@ export async function onRequestGet(context) {
     request,
     env,
     result.user.email || result.user.sub,
+    result.sessionExpiresAt,
   );
   const headers = new Headers({ Location: result.returnTo || '/' });
   headers.append('Set-Cookie', adminCookie);

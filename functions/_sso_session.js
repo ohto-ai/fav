@@ -4,7 +4,6 @@
  */
 
 const COOKIE = 'fav_admin';
-const TTL_SECONDS = 7 * 24 * 60 * 60;
 
 function base64url(bytes) {
   let binary = '';
@@ -67,20 +66,26 @@ function cookieValue(secret) {
   return secret && secret.length >= 16 ? secret : null;
 }
 
-export async function createSsoAdminCookie(request, env, email) {
+export async function createSsoAdminCookie(
+  request,
+  env,
+  email,
+  sessionExpiresAt,
+) {
   const secret = cookieValue(env.SSO_STATE_SECRET);
   if (!secret) throw new Error('SSO_STATE_SECRET is not configured');
+  const expiresAtMs = sessionExpiresAt * 1000;
   const payload = {
     v: 1,
     email: String(email || '').slice(0, 320),
-    exp: Date.now() + TTL_SECONDS * 1000,
+    exp: expiresAtMs,
   };
   const body = base64url(new TextEncoder().encode(JSON.stringify(payload)));
   const signature = await hmac(secret, body);
   const attributes = [
     `${COOKIE}=${encodeURIComponent(`${body}.${signature}`)}`,
     'Path=/',
-    `Max-Age=${TTL_SECONDS}`,
+    `Max-Age=${Math.max(60, Math.floor((expiresAtMs - Date.now()) / 1000))}`,
     'HttpOnly',
     'SameSite=Lax',
   ];
